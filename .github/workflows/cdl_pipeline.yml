@@ -1,0 +1,44 @@
+name: CD - ML Model Deployment
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Dependencies
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Train Model
+        run: python train_model.py
+
+      - name: Run Flask App
+        run: |
+          nohup python app.py &
+          sleep 5
+
+      - name: Validate Model Output
+        run: |
+          response=$(curl -s -X POST http://localhost:5001/predict \
+            -H "Content-Type: application/json" \
+            -d '{"features": [6.7, 3.1, 4.4, 1.4]}')
+
+          echo "Run response=$response"
+
+          if echo "$response" | grep -q '"prediction":'; then
+            echo "Model prediction check passed."
+          else
+            echo "Model prediction check failed."
+            exit 1
+          fi     
